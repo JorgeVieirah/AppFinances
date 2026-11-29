@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api } from './api';
+import { api, mensagemErro } from './api';
 import type { MembroInfo, MinhaFamilia, Perfil, Sessao } from './types';
 import { CORES_PESSOA } from './types';
 
@@ -9,6 +9,8 @@ interface AppState {
   /** a pessoa chegou pelo link de "Esqueci minha senha" */
   recuperandoSenha: boolean;
   concluirRecuperacao: () => void;
+  /** erro ao carregar perfil/famílias (mostra tela de erro em vez de carregar para sempre) */
+  erroCarga: string;
   perfil: Perfil | null;
   familias: MinhaFamilia[];
   familia: MinhaFamilia | null;
@@ -74,12 +76,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const userId = sessao?.userId;
 
+  const [erroCarga, setErroCarga] = useState('');
   const recarregarFamilias = useCallback(async () => {
     if (!userId) return;
-    const [p, f] = await Promise.all([api.perfil(userId), api.minhasFamilias(userId)]);
-    setPerfil(p);
-    setFamilias(f);
-    setProntas(true);
+    try {
+      const [p, f] = await Promise.all([api.perfil(userId), api.minhasFamilias(userId)]);
+      setPerfil(p);
+      setFamilias(f);
+      setErroCarga('');
+    } catch (e) {
+      setErroCarga(mensagemErro(e));
+    } finally {
+      setProntas(true);
+    }
   }, [userId]);
 
   useEffect(() => {
@@ -93,7 +102,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const recarregarMembros = useCallback(async () => {
-    if (familia) setMembros(await api.membros(familia.id));
+    if (!familia) return;
+    try { setMembros(await api.membros(familia.id)); } catch { /* a tela mostra o erro ao carregar os dados */ }
   }, [familia]);
   useEffect(() => { setMembros([]); recarregarMembros(); }, [recarregarMembros]);
 
@@ -118,7 +128,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const valor: AppState = {
     carregando: !authPronto || (Boolean(userId) && !prontas),
     sessao, perfil, familias, familia, membros,
-    recuperandoSenha, concluirRecuperacao: () => { setRecuperando(false); setMsg({ texto: 'Senha nova salva', id: Date.now() }); },
+    erroCarga, recuperandoSenha, concluirRecuperacao: () => { setRecuperando(false); setMsg({ texto: 'Senha nova salva', id: Date.now() }); },
     podeEditar: familia?.papel === 'admin' || familia?.papel === 'membro',
     ehAdmin: familia?.papel === 'admin',
     pessoa, selecionarFamilia, recarregarFamilias, recarregarMembros,

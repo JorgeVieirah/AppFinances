@@ -13,7 +13,7 @@ import Gastos from './pages/Gastos';
 import Familia from './pages/Familia';
 
 export default function App() {
-  const { carregando, sessao, familia, recuperandoSenha, concluirRecuperacao } = useApp();
+  const { carregando, sessao, familia, recuperandoSenha, concluirRecuperacao, erroCarga, recarregarFamilias, sair } = useApp();
 
   if (!modoDemo && !supabaseConfigurado) {
     return (
@@ -32,6 +32,18 @@ export default function App() {
   if (recuperandoSenha) return <NovaSenha aoConcluir={concluirRecuperacao} />;
   if (carregando) return <main className="centro"><Carregando /></main>;
   if (!sessao) return <Login />;
+  if (erroCarga) {
+    return (
+      <main className="centro">
+        <div className="entrada cartao-branco fade">
+          <h1 style={{ fontSize: 26 }}>Não foi possível carregar</h1>
+          <p className="erro">{erroCarga}</p>
+          <button className="btn primario largo" style={{ marginTop: 14 }} onClick={() => recarregarFamilias()}>Tentar de novo</button>
+          <button className="link-btn" style={{ marginTop: 10, alignSelf: 'center' }} onClick={sair}>Sair</button>
+        </div>
+      </main>
+    );
+  }
   if (!familia) return <Onboarding />;
 
   return (

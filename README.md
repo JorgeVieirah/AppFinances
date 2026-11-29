@@ -57,6 +57,7 @@ O **modo demo** roda tudo no próprio navegador, com uma família de exemplo cal
    - `supabase/migrations/0001_familia.sql`
    - `supabase/migrations/0002_cartoes_parcelas.sql`
    - `supabase/migrations/0003_perfil_google.sql`
+   - `supabase/migrations/0004_permissoes.sql` (libera as tabelas para usuários logados; projetos novos do Supabase não fazem isso sozinhos)
 3. Em **Project Settings → API**, copie a Project URL e a anon key:
    ```bash
    cp .env.example .env.local   # e cole os valores
@@ -94,12 +95,12 @@ Depois, no Supabase, em **Authentication → URL Configuration**, coloque a URL 
 | `npm run build` | Build de produção (PWA) em `dist/` |
 | `npm run build:demo` | Build do demo em página única em `dist-demo/` |
 | `npm run typecheck` | Checagem de tipos |
-| `npm run test:sql` | 79 testes das regras e permissões do banco, num Postgres em memória |
+| `npm run test:sql` | 81 testes das regras e permissões do banco, num Postgres em memória |
 
 ## Estrutura
 
 ```
-supabase/migrations/   0001 família, contas e gastos · 0002 cartões, faturas, parcelas, dono · 0003 nome do Google no perfil
+supabase/migrations/   0001 família, contas e gastos · 0002 cartões, faturas, parcelas, dono · 0003 nome do Google no perfil · 0004 permissões
 src/lib/api/           tipos.ts (contrato) · supabase.ts (app real) · demo.ts (modo demo)
 src/lib/regras.ts      regras de fatura e parcela (iguais às do banco)
 src/lib/AppContext.tsx sessão, família, membros, avisos e janelas

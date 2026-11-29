@@ -12,12 +12,14 @@ await db.exec(`
   grant usage on schema auth to authenticated, anon;
   grant execute on function auth.uid() to authenticated, anon;
 `);
-for (const f of ['0001_familia.sql', '0002_cartoes_parcelas.sql']) {
+await db.exec(`alter default privileges in schema public revoke all on tables from public, anon, authenticated;
+  revoke all on schema public from public;`);
+for (const f of ['0001_familia.sql', '0002_cartoes_parcelas.sql', '0003_perfil_google.sql', '0004_permissoes.sql']) {
   const sql = readFileSync(`${dir}/${f}`, 'utf8');
   await db.exec(sql);
   await db.exec(sql); // idempotente
 }
-await db.exec(`grant usage on schema public to authenticated; grant all on all tables in schema public to authenticated;`);
+await db.exec(`revoke all on all tables in schema public from public;`);
 
 const U = { ana: '00000000-0000-0000-0000-00000000000a', bruno: '00000000-0000-0000-0000-00000000000b', caio: '00000000-0000-0000-0000-00000000000c', eva: '00000000-0000-0000-0000-00000000000e' };
 for (const [n, id] of Object.entries(U)) await db.query(`insert into auth.users values ($1,$2,$3)`, [id, `${n}@x.com`, { nome: n }]);

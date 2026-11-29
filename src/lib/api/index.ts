@@ -18,6 +18,7 @@ export function mensagemErro(e: unknown): string {
   if (msg.includes('User already registered')) return 'Este e-mail já está cadastrado.';
   if (msg.includes('Email not confirmed')) return 'Confirme seu e-mail antes de entrar (veja sua caixa de entrada).';
   if (msg.includes('Password should be')) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (msg.includes('permission denied for table')) return 'O banco recusou o acesso. Confira se todas as migrations (0001 a 0004) foram rodadas no Supabase.';
   if (msg.includes('row-level security') || msg.includes('permissão')) return 'Você não tem permissão para fazer isso.';
   if (msg.includes('RESTRICT') || msg.includes('foreign key')) return 'Esse cartão tem lançamentos. Você pode arquivá-lo em vez de excluir.';
   if (msg.includes('Failed to fetch')) return 'Sem conexão com o servidor.';

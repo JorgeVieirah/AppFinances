@@ -2,7 +2,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const db = new PGlite();
-const migration = readFileSync(new URL('../migrations/0001_familia.sql', import.meta.url), 'utf8');
+const MIGRATIONS = ['0001_familia.sql', '0002_cartoes_parcelas.sql', '0003_perfil_google.sql', '0004_permissoes.sql']
+  .map((f) => readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
 
 // Simula o ambiente do Supabase
 await db.exec(`
@@ -15,12 +16,12 @@ await db.exec(`
   grant usage on schema auth to authenticated, anon;
   grant execute on function auth.uid() to authenticated, anon;
 `);
-await db.exec(migration);
-await db.exec(migration); // idempotente?
-await db.exec(`
-  grant usage on schema public to authenticated;
-  grant all on all tables in schema public to authenticated;
-`);
+// Como num Supabase novo: nenhuma tabela liberada por padrão; só valem os GRANTs da 0004
+await db.exec(`alter default privileges in schema public revoke all on tables from public, anon, authenticated;
+  revoke all on schema public from public; grant usage on schema public to anon;`);
+for (const m of MIGRATIONS) await db.exec(m);
+for (const m of MIGRATIONS) await db.exec(m); // idempotente?
+await db.exec(`revoke all on all tables in schema public from public;`);
 
 const U = {
   ana:   '00000000-0000-0000-0000-00000000000a',
@@ -43,6 +44,14 @@ async function as(user, sql, params = []) {
 async function expectErr(user, sql, params, msg) {
   try { await as(user, sql, params); check(false, msg + ' (deveria falhar)'); }
   catch (e) { check(true, msg + ' → ' + e.message.split('\n')[0]); }
+}
+
+console.log('Permissões das tabelas (0004)');
+{
+  const anonVe = await db.query(`select has_table_privilege('anon','public.perfis','select') a`);
+  check(anonVe.rows[0].a === false, 'sem login (anon) não lê perfis');
+  const r = await db.query(`select has_table_privilege('authenticated','public.faturas','insert') i, has_table_privilege('authenticated','public.faturas','select') s`);
+  check(r.rows[0].i === false && r.rows[0].s === true, 'faturas: logado só lê (pagar é pela RPC)');
 }
 
 console.log('Perfis');
