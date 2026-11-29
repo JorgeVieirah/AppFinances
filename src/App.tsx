@@ -3,7 +3,7 @@ import { useApp } from './lib/AppContext';
 import { modoDemo, supabaseConfigurado } from './lib/api';
 import Layout from './components/Layout';
 import { Carregando } from './components/ui';
-import { Login, Onboarding } from './pages/Entrada';
+import { Login, NovaSenha, Onboarding } from './pages/Entrada';
 import Painel from './pages/Painel';
 import Cartoes from './pages/Cartoes';
 import FormCartao from './pages/FormCartao';
@@ -13,7 +13,7 @@ import Gastos from './pages/Gastos';
 import Familia from './pages/Familia';
 
 export default function App() {
-  const { carregando, sessao, familia } = useApp();
+  const { carregando, sessao, familia, recuperandoSenha, concluirRecuperacao } = useApp();
 
   if (!modoDemo && !supabaseConfigurado) {
     return (
@@ -29,6 +29,7 @@ export default function App() {
     );
   }
 
+  if (recuperandoSenha) return <NovaSenha aoConcluir={concluirRecuperacao} />;
   if (carregando) return <main className="centro"><Carregando /></main>;
   if (!sessao) return <Login />;
   if (!familia) return <Onboarding />;

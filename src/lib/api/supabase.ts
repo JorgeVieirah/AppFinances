@@ -45,6 +45,22 @@ export function criarApiSupabase(): Api {
     async sair() {
       await sb.auth.signOut();
     },
+    async entrarComGoogle(credencial, nonce) {
+      const r = await sb.auth.signInWithIdToken({ provider: 'google', token: credencial, nonce });
+      if (r.error) throw r.error;
+    },
+    async recuperarSenha(email) {
+      const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+      if (r.error) throw r.error;
+    },
+    async definirNovaSenha(senha) {
+      const r = await sb.auth.updateUser({ password: senha });
+      if (r.error) throw r.error;
+    },
+    aoRecuperarSenha(cb) {
+      const { data } = sb.auth.onAuthStateChange((evento) => { if (evento === 'PASSWORD_RECOVERY') cb(); });
+      return () => data.subscription.unsubscribe();
+    },
 
     async perfil(userId) {
       return ok(await sb.from('perfis').select('id, nome').eq('id', userId).maybeSingle());

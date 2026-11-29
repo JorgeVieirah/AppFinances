@@ -6,6 +6,9 @@ import { CORES_PESSOA } from './types';
 interface AppState {
   carregando: boolean;
   sessao: Sessao | null;
+  /** a pessoa chegou pelo link de "Esqueci minha senha" */
+  recuperandoSenha: boolean;
+  concluirRecuperacao: () => void;
   perfil: Perfil | null;
   familias: MinhaFamilia[];
   familia: MinhaFamilia | null;
@@ -61,9 +64,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }), []);
   const fechar = (v: string | null) => { pedido?.resolver(v); setPedido(null); };
 
+  const [recuperandoSenha, setRecuperando] = useState(false);
   useEffect(() => {
     api.sessao().then((s) => { setSessao(s); setAuthPronto(true); });
-    return api.aoMudarSessao(setSessao);
+    const a = api.aoMudarSessao(setSessao);
+    const b = api.aoRecuperarSenha(() => setRecuperando(true));
+    return () => { a(); b(); };
   }, []);
 
   const userId = sessao?.userId;
@@ -112,6 +118,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const valor: AppState = {
     carregando: !authPronto || (Boolean(userId) && !prontas),
     sessao, perfil, familias, familia, membros,
+    recuperandoSenha, concluirRecuperacao: () => { setRecuperando(false); setMsg({ texto: 'Senha nova salva', id: Date.now() }); },
     podeEditar: familia?.papel === 'admin' || familia?.papel === 'membro',
     ehAdmin: familia?.papel === 'admin',
     pessoa, selecionarFamilia, recarregarFamilias, recarregarMembros,

@@ -199,6 +199,10 @@ export function criarApiDemo(): Api {
     async entrar() { logado = true; ouvintes.forEach((f) => f(sess)); },
     async cadastrar() { logado = true; ouvintes.forEach((f) => f(sess)); return { precisaConfirmar: false }; },
     async sair() { logado = false; ouvintes.forEach((f) => f(null)); },
+    async entrarComGoogle() { logado = true; ouvintes.forEach((f) => f(sess)); },
+    async recuperarSenha() { await espera(null); },
+    async definirNovaSenha() { await espera(null); },
+    aoRecuperarSenha() { return () => {}; },
 
     async perfil(id) { return espera(b.perfis.find((p) => p.id === id) ?? null); },
     async minhasFamilias(uid) {

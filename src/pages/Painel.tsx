@@ -91,7 +91,7 @@ export default function Painel() {
         <div className="cab-linha">
           <div className="cab-avatar">{perfil?.nome?.[0]?.toUpperCase() ?? '•'}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="cab-ola">Olá {perfil?.nome ?? ''}!</div>
+            <div className="cab-ola">Olá {perfil?.nome?.split(' ')[0] ?? ''}!</div>
             <div className="cab-sub">Membro: {familia!.nome}</div>
           </div>
           <div className="pilha">

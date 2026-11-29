@@ -17,6 +17,14 @@ export interface Api {
   entrar(email: string, senha: string): Promise<void>;
   cadastrar(nome: string, email: string, senha: string): Promise<{ precisaConfirmar: boolean }>;
   sair(): Promise<void>;
+  /** login com o botão oficial do Google (ID token + nonce original) */
+  entrarComGoogle(credencial: string, nonce: string): Promise<void>;
+  /** envia o e-mail com o link para criar uma senha nova */
+  recuperarSenha(email: string): Promise<void>;
+  /** grava a senha nova depois que a pessoa abriu o link do e-mail */
+  definirNovaSenha(senha: string): Promise<void>;
+  /** avisa quando a pessoa chega pelo link de recuperação de senha */
+  aoRecuperarSenha(cb: () => void): () => void;
 
   // família
   perfil(userId: string): Promise<Perfil | null>;

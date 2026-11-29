@@ -24,6 +24,7 @@ App (PWA) para a família **centralizar as contas e os gastos da casa**: aluguel
 - **Gastos do dia a dia**
   - Registro rápido, com "para quem foi" opcional.
   - Filtros por pessoa e categoria, lista agrupada por dia.
+- **Entrada:** login com **Google** ou e-mail e senha, "esqueci minha senha", tela de boas-vindas com o convite em destaque.
 - **Família**
   - Convite por código.
   - Papéis: *Administrador*, *Membro* e *Só visualiza*.
@@ -55,6 +56,7 @@ O **modo demo** roda tudo no próprio navegador, com uma família de exemplo cal
 2. Em **SQL Editor**, rode **na ordem**:
    - `supabase/migrations/0001_familia.sql`
    - `supabase/migrations/0002_cartoes_parcelas.sql`
+   - `supabase/migrations/0003_perfil_google.sql`
 3. Em **Project Settings → API**, copie a Project URL e a anon key:
    ```bash
    cp .env.example .env.local   # e cole os valores
@@ -62,11 +64,23 @@ O **modo demo** roda tudo no próprio navegador, com uma família de exemplo cal
    ```
 4. *(Opcional, para testes)* Em **Authentication → Providers → Email**, desligue "Confirm email".
 
+### Login com Google (opcional)
+1. **Google Cloud Console:** crie um projeto e, em **Google Auth Platform**:
+   - configure a tela de consentimento (público **Externo**);
+   - crie um **cliente OAuth do tipo Aplicativo da Web**;
+   - em **Origens JavaScript autorizadas**, coloque o endereço do app (ex.: `https://home-finance-family.vercel.app`);
+   - em **URIs de redirecionamento**, coloque `https://SEU-PROJETO.supabase.co/auth/v1/callback`.
+2. Enquanto o app estiver em **Testando**, cadastre em **Público-alvo → Usuários de teste** os e-mails que podem entrar (até 100).
+3. **Supabase → Authentication → Sign In / Providers → Google:** ligue, cole o **ID do cliente** e a **chave secreta** e salve.
+4. Coloque o ID do cliente em `VITE_GOOGLE_CLIENT_ID` (no `.env.local` e nas variáveis da Vercel). Sem essa variável, o botão do Google simplesmente não aparece.
+
+O app usa o **botão oficial do Google** (Google Identity Services) e entra no Supabase com `signInWithIdToken`. Não precisa de faturamento no Google Cloud.
+
 > A *anon key* é pública por design. Quem protege os dados é o RLS. **Nunca** coloque a `service_role` key no app.
 
 ## Publicar (grátis)
 
-- **Vercel:** importe o repositório e adicione `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` nas variáveis de ambiente. O `vercel.json` já cuida das rotas.
+- **Vercel:** importe o repositório e adicione `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e (opcional) `VITE_GOOGLE_CLIENT_ID` nas variáveis de ambiente. O `vercel.json` já cuida das rotas.
 - **Netlify:** build `npm run build`, pasta `dist`. O `public/_redirects` já cuida das rotas.
 
 Depois, no Supabase, em **Authentication → URL Configuration**, coloque a URL do site em *Site URL*.
@@ -80,12 +94,12 @@ Depois, no Supabase, em **Authentication → URL Configuration**, coloque a URL 
 | `npm run build` | Build de produção (PWA) em `dist/` |
 | `npm run build:demo` | Build do demo em página única em `dist-demo/` |
 | `npm run typecheck` | Checagem de tipos |
-| `npm run test:sql` | 74 testes das regras e permissões do banco, num Postgres em memória |
+| `npm run test:sql` | 79 testes das regras e permissões do banco, num Postgres em memória |
 
 ## Estrutura
 
 ```
-supabase/migrations/   0001 família, contas e gastos · 0002 cartões, faturas, parcelas, dono
+supabase/migrations/   0001 família, contas e gastos · 0002 cartões, faturas, parcelas, dono · 0003 nome do Google no perfil
 src/lib/api/           tipos.ts (contrato) · supabase.ts (app real) · demo.ts (modo demo)
 src/lib/regras.ts      regras de fatura e parcela (iguais às do banco)
 src/lib/AppContext.tsx sessão, família, membros, avisos e janelas
