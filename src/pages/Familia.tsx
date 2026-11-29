@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, mensagemErro, modoDemo } from '../lib/api';
 import { useApp } from '../lib/AppContext';
 import { useCarregar } from '../lib/useCarregar';
@@ -8,6 +9,7 @@ import { itensDaFatura } from '../lib/regras';
 import Icone from '../components/Icone';
 import { Avatar, BotaoConfirmar, Segmentado } from '../components/ui';
 import { CriarOuEntrar } from './Entrada';
+import { FormPerfil } from './PrimeiroAcesso';
 
 const DESC_PAPEL: Record<Papel, string> = {
   admin: 'Pode tudo, inclusive convidar e mudar papéis.',
@@ -22,6 +24,8 @@ export default function Familia() {
   const [copiado, setCopiado] = useState(false);
   const [outra, setOutra] = useState(false);
   const [erro, setErro] = useState('');
+  const [editandoPerfil, setEditandoPerfil] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   const fid = familia!.id;
   const comp = competenciaDe();
 
@@ -43,7 +47,7 @@ export default function Familia() {
       const tot = itensDaFatura(f.cartao_id, comp, dados.cm, dados.gf).reduce((s, x) => s + x.valor, 0);
       de(f.pago_por!).pagou.push([`Fatura ${k?.dono ?? ''}`, tot]);
     });
-    dados.gs.forEach((g) => { de(g.user_id).gastos += Number(g.valor); });
+    dados.gs.forEach((g) => { if (g.user_id) de(g.user_id).gastos += Number(g.valor); });
     return m;
   }, [dados]);
   const totalDe = (id: string) => (contrib[id]?.pagou.reduce((s, [, v]) => s + v, 0) ?? 0) + (contrib[id]?.gastos ?? 0);
@@ -165,8 +169,14 @@ export default function Familia() {
       </div>
 
       <h2 className="secao">Conta</h2>
-      <p className="pequeno-t suave" style={{ margin: '0 4px 8px' }}>{perfil?.nome} · {sessao?.email}</p>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className="linha-wrap">
+        <div className="linha" style={{ cursor: 'default' }}>
+          <Avatar nome={perfil?.nome ?? '?'} cor={pessoa(sessao?.userId).cor} tamanho={38} />
+          <div className="meio"><div>{perfil?.nome}</div><small>{sessao?.email}</small></div>
+          <button className="link-btn" onClick={() => setEditandoPerfil(true)}>Editar</button>
+        </div>
+      </div>
+      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
         <button className="btn" style={{ flex: 1 }} onClick={sair}>Sair do app</button>
         {ehAdmin && (
           <button className="btn perigo" style={{ flex: 1, background: 'transparent', outline: '1.5px solid var(--atrasada)', outlineOffset: -1.5 }}
@@ -177,6 +187,18 @@ export default function Familia() {
             }}>Excluir família</button>
         )}
       </div>
+      <button className="link-btn" style={{ alignSelf: 'center', marginTop: 14, color: 'var(--perigo)', textDecoration: 'underline' }}
+        onClick={() => setExcluindo(true)}>Excluir minha conta</button>
+      <Link to="/privacidade" className="pequeno-t" style={{ alignSelf: 'center', marginTop: 10, color: 'var(--escuro)' }}>Política de Privacidade</Link>
+
+      {editandoPerfil && (
+        <div className="fundo-dialogo" onClick={() => setEditandoPerfil(false)}>
+          <div className="folha pop" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <FormPerfil editar aoConcluir={() => setEditandoPerfil(false)} />
+          </div>
+        </div>
+      )}
+      {excluindo && <ExcluirConta aoFechar={() => setExcluindo(false)} />}
       {modoDemo && api.restaurarDemo && (
         <button className="btn pequeno" style={{ marginTop: 14, alignSelf: 'center' }}
           onClick={() => { api.restaurarDemo!(); recarregarFamilias(); recarregarMembros(); mudou(); toast('Dados de exemplo restaurados'); }}>
@@ -184,5 +206,58 @@ export default function Familia() {
         </button>
       )}
     </>
+  );
+}
+
+/** Excluir minha conta (opção A: os registros ficam na família como "Ex-membro") */
+function ExcluirConta({ aoFechar }: { aoFechar: () => void }) {
+  const { setContaExcluida } = useApp();
+  const [bloqueio, setBloqueio] = useState<string[] | null>(null);
+  const [texto, setTexto] = useState('');
+  const [erro, setErro] = useState('');
+  const [excluindo, setExcluindo] = useState(false);
+
+  useEffect(() => {
+    api.familiasSoEuAdmin().then(setBloqueio).catch((e) => { setBloqueio([]); setErro(mensagemErro(e)); });
+  }, []);
+
+  async function excluir() {
+    if (texto.trim().toUpperCase() !== 'EXCLUIR') { setErro('Digite EXCLUIR para confirmar'); return; }
+    setExcluindo(true); setErro('');
+    try {
+      await api.excluirMinhaConta();
+      setContaExcluida(true);
+    } catch (e) { setErro(mensagemErro(e)); setExcluindo(false); }
+  }
+
+  return (
+    <div className="fundo-dialogo" onClick={aoFechar}>
+      <div className="folha pop" role="dialog" aria-modal="true" aria-labelledby="exc-tit" onClick={(e) => e.stopPropagation()}>
+        {bloqueio === null ? <p className="pequeno-t">Verificando…</p> : bloqueio.length > 0 ? (
+          <>
+            <div id="exc-tit" style={{ fontSize: 23 }}>Antes de excluir</div>
+            <div className="item-aviso"><span aria-hidden>⚠️</span><span>Você é o <b>único administrador</b> de <b>{bloqueio.join(', ')}</b>. Para a família não ficar sem ninguém no comando, faça antes uma destas opções:</span></div>
+            <div className="item-aviso"><span aria-hidden>•</span><span>Em <b>Membros</b>, passe o papel de Administrador para outra pessoa; <b>ou</b></span></div>
+            <div className="item-aviso"><span aria-hidden>•</span><span><b>Exclua a família</b>, se ninguém mais usa.</span></div>
+            <button className="btn primario largo" style={{ marginTop: 16 }} onClick={aoFechar}>Entendi</button>
+          </>
+        ) : (
+          <>
+            <div id="exc-tit" style={{ fontSize: 23 }}>Excluir minha conta</div>
+            <p className="pequeno-t suave">Isso não pode ser desfeito.</p>
+            <div className="item-aviso"><span aria-hidden>🚪</span><span>Você sai de <b>todas as famílias</b>.</span></div>
+            <div className="item-aviso"><span aria-hidden>🗑️</span><span>Seu <b>login, nome e e-mail são apagados</b>.</span></div>
+            <div className="item-aviso"><span aria-hidden>📒</span><span>As contas e os gastos que você registrou <b>continuam na família</b>, sem o seu nome (aparecem como “Ex-membro”), para não bagunçar o histórico de todos.</span></div>
+            <label className="campo" htmlFor="conf-exc">Para confirmar, digite <b>EXCLUIR</b></label>
+            <input id="conf-exc" className={`input ${erro ? 'ruim' : ''}`} value={texto} autoComplete="off" onChange={(e) => { setTexto(e.target.value); setErro(''); }} />
+            {erro && <div className="erro-campo">{erro}</div>}
+            <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+              <button className="btn" style={{ flex: 1 }} onClick={aoFechar}>Cancelar</button>
+              <button className="btn armado" style={{ flex: 1 }} onClick={excluir} disabled={excluindo}>{excluindo ? 'Excluindo…' : 'Excluir para sempre'}</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

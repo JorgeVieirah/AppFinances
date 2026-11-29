@@ -24,7 +24,8 @@ App (PWA) para a família **centralizar as contas e os gastos da casa**: aluguel
 - **Gastos do dia a dia**
   - Registro rápido, com "para quem foi" opcional.
   - Filtros por pessoa e categoria, lista agrupada por dia.
-- **Entrada:** login com **Google** ou e-mail e senha, "esqueci minha senha", tela de boas-vindas com o convite em destaque.
+- **Entrada:** login com **Google** ou e-mail e senha, "esqueci minha senha", primeiro acesso com **nome ou apelido e cor**, boas-vindas com o convite em destaque.
+- **Privacidade:** página pública em `/privacidade` (LGPD) e **Excluir minha conta** (os registros ficam na família como "Ex-membro").
 - **Família**
   - Convite por código.
   - Papéis: *Administrador*, *Membro* e *Só visualiza*.
@@ -58,6 +59,7 @@ O **modo demo** roda tudo no próprio navegador, com uma família de exemplo cal
    - `supabase/migrations/0002_cartoes_parcelas.sql`
    - `supabase/migrations/0003_perfil_google.sql`
    - `supabase/migrations/0004_permissoes.sql` (libera as tabelas para usuários logados; projetos novos do Supabase não fazem isso sozinhos)
+   - `supabase/migrations/0005_perfil_e_exclusao.sql` (nome/apelido e cor no perfil; excluir minha conta)
 3. Em **Project Settings → API**, copie a Project URL e a anon key:
    ```bash
    cp .env.example .env.local   # e cole os valores
@@ -95,12 +97,12 @@ Depois, no Supabase, em **Authentication → URL Configuration**, coloque a URL 
 | `npm run build` | Build de produção (PWA) em `dist/` |
 | `npm run build:demo` | Build do demo em página única em `dist-demo/` |
 | `npm run typecheck` | Checagem de tipos |
-| `npm run test:sql` | 81 testes das regras e permissões do banco, num Postgres em memória |
+| `npm run test:sql` | 96 testes das regras e permissões do banco, num Postgres em memória |
 
 ## Estrutura
 
 ```
-supabase/migrations/   0001 família, contas e gastos · 0002 cartões, faturas, parcelas, dono · 0003 nome do Google no perfil · 0004 permissões
+supabase/migrations/   0001 família, contas e gastos · 0002 cartões, faturas, parcelas, dono · 0003 nome do Google no perfil · 0004 permissões · 0005 perfil e excluir conta
 src/lib/api/           tipos.ts (contrato) · supabase.ts (app real) · demo.ts (modo demo)
 src/lib/regras.ts      regras de fatura e parcela (iguais às do banco)
 src/lib/AppContext.tsx sessão, família, membros, avisos e janelas

@@ -28,6 +28,10 @@ export interface Api {
 
   // família
   perfil(userId: string): Promise<Perfil | null>;
+  salvarPerfil(userId: string, dados: { nome: string; cor: string }): Promise<void>;
+  /** famílias em que a pessoa é a única administradora (impedem excluir a conta) */
+  familiasSoEuAdmin(): Promise<string[]>;
+  excluirMinhaConta(): Promise<void>;
   minhasFamilias(userId: string): Promise<MinhaFamilia[]>;
   criarFamilia(nome: string): Promise<string>;
   entrarFamilia(codigo: string): Promise<string>;

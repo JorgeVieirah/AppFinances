@@ -14,7 +14,7 @@ interface Banco {
   contasMes: ContaMes[]; gastos: Gasto[]; faturas: (Fatura & { familia_id: string })[];
 }
 
-const CHAVE = 'home-finance-family:demo:v1';
+const CHAVE = 'home-finance-family:demo:v2';
 const EU = 'demo-jorge', ANA = 'demo-ana', LUCAS = 'demo-lucas';
 const FAM = 'demo-familia';
 let seq = 0;
@@ -70,7 +70,11 @@ function semear(): Banco {
   const inicio = somarMeses(C, -5);
   const criado = `${inicio}T12:00:00.000Z`;
   const b: Banco = {
-    perfis: [{ id: EU, nome: 'Jorge' }, { id: ANA, nome: 'Ana' }, { id: LUCAS, nome: 'Lucas' }],
+    perfis: [
+      { id: EU, nome: 'Jorge', cor: '#5E7466', configurado: true },
+      { id: ANA, nome: 'Ana', cor: '#9A7B62', configurado: true },
+      { id: LUCAS, nome: 'Lucas', cor: '#D9925B', configurado: true },
+    ],
     familias: [{ id: FAM, nome: 'Família LMGV', codigo_convite: '7KQ2M9XA', criado_por: EU }],
     membros: [
       { familia_id: FAM, user_id: EU, papel: 'admin', entrou_em: criado },
@@ -205,6 +209,18 @@ export function criarApiDemo(): Api {
     aoRecuperarSenha() { return () => {}; },
 
     async perfil(id) { return espera(b.perfis.find((p) => p.id === id) ?? null); },
+    async salvarPerfil(id, d) {
+      const p = b.perfis.find((x) => x.id === id);
+      if (p) Object.assign(p, { nome: d.nome, cor: d.cor, configurado: true });
+      salvar();
+    },
+    async familiasSoEuAdmin() {
+      return espera(b.familias.filter((f) => b.membros.some((m) => m.familia_id === f.id && m.user_id === EU && m.papel === 'admin')
+        && !b.membros.some((m) => m.familia_id === f.id && m.papel === 'admin' && m.user_id !== EU)).map((f) => f.nome));
+    },
+    async excluirMinhaConta() {
+      b = semear(); salvar(); logado = false; ouvintes.forEach((f) => f(null));
+    },
     async minhasFamilias(uid) {
       return espera(b.membros.filter((m) => m.user_id === uid).map((m) => ({ ...b.familias.find((f) => f.id === m.familia_id)!, papel: m.papel })));
     },
@@ -229,7 +245,8 @@ export function criarApiDemo(): Api {
     },
     async membros(fid): Promise<MembroInfo[]> {
       return espera(b.membros.filter((m) => m.familia_id === fid).map((m) => ({
-        user_id: m.user_id, papel: m.papel, entrou_em: m.entrou_em, nome: b.perfis.find((p) => p.id === m.user_id)?.nome ?? '—',
+        user_id: m.user_id, papel: m.papel, entrou_em: m.entrou_em,
+        nome: b.perfis.find((p) => p.id === m.user_id)?.nome ?? '—', cor: b.perfis.find((p) => p.id === m.user_id)?.cor ?? null,
       })));
     },
     async mudarPapel(fid, uid, papel) {

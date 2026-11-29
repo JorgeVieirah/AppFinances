@@ -1,7 +1,7 @@
 {
   "name": "home-finance-family",
   "private": true,
-  "version": "2.2.1",
+  "version": "2.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,7 @@
     "build:demo": "tsc -b && VITE_DEMO=1 VITE_PWA=0 VITE_ROTAS_MEMORIA=1 vite build --outDir dist-demo",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "test:sql": "node supabase/tests/0001_familia.test.mjs && node supabase/tests/0002_cartoes.test.mjs && node supabase/tests/0003_perfil_google.test.mjs"
+    "test:sql": "node supabase/tests/0001_familia.test.mjs && node supabase/tests/0002_cartoes.test.mjs && node supabase/tests/0003_perfil_google.test.mjs && node supabase/tests/0005_perfil_exclusao.test.mjs"
   },
   "dependencies": {
     "@fontsource/abhaya-libre": "^5.3.0",

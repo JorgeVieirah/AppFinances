@@ -9,8 +9,8 @@ export interface Sessao { userId: string; email: string }
 
 export interface Familia { id: string; nome: string; codigo_convite: string; criado_por: string }
 export interface MinhaFamilia extends Familia { papel: Papel }
-export interface Perfil { id: string; nome: string }
-export interface MembroInfo { user_id: string; nome: string; papel: Papel; entrou_em: string }
+export interface Perfil { id: string; nome: string; cor: string | null; configurado: boolean }
+export interface MembroInfo { user_id: string; nome: string; cor: string | null; papel: Papel; entrou_em: string }
 
 export interface Cartao {
   id: string;
@@ -71,7 +71,7 @@ export interface ContaMes {
 export interface Gasto {
   id: string;
   familia_id: string;
-  user_id: string;
+  user_id: string | null;
   categoria: string;
   valor: number;
   data: string;

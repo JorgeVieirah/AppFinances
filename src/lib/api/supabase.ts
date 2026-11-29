@@ -63,7 +63,18 @@ export function criarApiSupabase(): Api {
     },
 
     async perfil(userId) {
-      return ok(await sb.from('perfis').select('id, nome').eq('id', userId).maybeSingle());
+      return ok(await sb.from('perfis').select('id, nome, cor, configurado').eq('id', userId).maybeSingle());
+    },
+    async salvarPerfil(userId, dados) {
+      ok(await sb.from('perfis').update({ nome: dados.nome, cor: dados.cor, configurado: true }).eq('id', userId));
+    },
+    async familiasSoEuAdmin() {
+      const r = ok(await sb.rpc('familias_so_eu_admin')) as unknown;
+      return Array.isArray(r) ? r.map((x) => (typeof x === 'string' ? x : Object.values(x as object)[0] as string)) : [];
+    },
+    async excluirMinhaConta() {
+      ok(await sb.rpc('excluir_minha_conta'));
+      await sb.auth.signOut().catch(() => {});
     },
     async minhasFamilias(userId) {
       const rows = ok(await sb.from('membros')
@@ -94,9 +105,12 @@ export function criarApiSupabase(): Api {
     async membros(fid) {
       const m = ok(await sb.from('membros').select('user_id, papel, entrou_em').eq('familia_id', fid).order('entrou_em'));
       const ids = (m ?? []).map((x) => x.user_id);
-      const p = ids.length ? ok(await sb.from('perfis').select('id, nome').in('id', ids)) : [];
-      const nomes = Object.fromEntries((p ?? []).map((x) => [x.id, x.nome]));
-      return (m ?? []).map((x) => ({ user_id: x.user_id, papel: x.papel as Papel, entrou_em: x.entrou_em, nome: nomes[x.user_id] ?? '—' }));
+      const p = ids.length ? ok(await sb.from('perfis').select('id, nome, cor').in('id', ids)) : [];
+      const por = Object.fromEntries((p ?? []).map((x) => [x.id, x]));
+      return (m ?? []).map((x) => ({
+        user_id: x.user_id, papel: x.papel as Papel, entrou_em: x.entrou_em,
+        nome: por[x.user_id]?.nome ?? '—', cor: por[x.user_id]?.cor ?? null,
+      }));
     },
     async mudarPapel(fid, uid, papel) {
       ok(await sb.from('membros').update({ papel }).eq('familia_id', fid).eq('user_id', uid));

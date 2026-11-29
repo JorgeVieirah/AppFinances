@@ -40,7 +40,7 @@ export default function Gastos() {
   const total = lista.reduce((s, g) => s + Number(g.valor), 0);
   const porPessoa = useMemo(() => {
     const m: Record<string, number> = {};
-    gs.filter((g) => !fCat || g.categoria === fCat).forEach((g) => { m[g.user_id] = (m[g.user_id] ?? 0) + Number(g.valor); });
+    gs.filter((g) => !fCat || g.categoria === fCat).forEach((g) => { const k = g.user_id ?? ''; m[k] = (m[k] ?? 0) + Number(g.valor); });
     return m;
   }, [gs, fCat]);
   const porCat = useMemo(() => {

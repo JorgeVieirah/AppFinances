@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { api, googleClientId, mensagemErro, modoDemo } from '../lib/api';
 import { useApp } from '../lib/AppContext';
 import { LogoApp } from '../components/Icone';
@@ -126,6 +127,10 @@ export function Login() {
         <button className="btn primario largo" style={{ marginTop: 14 }} disabled={enviando}>
           {enviando ? 'Aguarde…' : modo === 'entrar' ? 'Entrar' : 'Criar conta'}
         </button>
+        <p className="pequeno-t" style={{ textAlign: 'center', color: 'var(--traseiro)', marginTop: 14, lineHeight: 1.5 }}>
+          Ao continuar, você concorda com a<br />
+          <Link to="/privacidade" style={{ color: 'var(--escuro)', fontWeight: 600 }}>Política de Privacidade</Link>
+        </p>
       </form>
     </main>
   );

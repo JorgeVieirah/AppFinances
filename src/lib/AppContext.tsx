@@ -11,6 +11,9 @@ interface AppState {
   concluirRecuperacao: () => void;
   /** erro ao carregar perfil/famílias (mostra tela de erro em vez de carregar para sempre) */
   erroCarga: string;
+  /** a conta acabou de ser excluída: mostra a tela de despedida */
+  contaExcluida: boolean;
+  setContaExcluida: (v: boolean) => void;
   perfil: Perfil | null;
   familias: MinhaFamilia[];
   familia: MinhaFamilia | null;
@@ -108,10 +111,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { setMembros([]); recarregarMembros(); }, [recarregarMembros]);
 
   const pessoa = useCallback((id: string | null | undefined) => {
-    const i = membros.findIndex((m) => m.user_id === id);
+    const i = id ? membros.findIndex((m) => m.user_id === id) : -1;
     const nome = i >= 0 ? membros[i].nome : 'Ex-membro';
-    return { nome, cor: i >= 0 ? CORES_PESSOA[i % CORES_PESSOA.length] : '#9AA39C', inicial: nome[0]?.toUpperCase() ?? '?' };
+    const cor = i >= 0 ? membros[i].cor ?? CORES_PESSOA[i % CORES_PESSOA.length] : '#9AA39C';
+    return { nome, cor, inicial: nome[0]?.toUpperCase() ?? '?' };
   }, [membros]);
+  const [contaExcluida, setContaExcluida] = useState(false);
 
   const selecionarFamilia = useCallback((id: string) => {
     setFamiliaId(id);
@@ -128,6 +133,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const valor: AppState = {
     carregando: !authPronto || (Boolean(userId) && !prontas),
     sessao, perfil, familias, familia, membros,
+    contaExcluida, setContaExcluida,
     erroCarga, recuperandoSenha, concluirRecuperacao: () => { setRecuperando(false); setMsg({ texto: 'Senha nova salva', id: Date.now() }); },
     podeEditar: familia?.papel === 'admin' || familia?.papel === 'membro',
     ehAdmin: familia?.papel === 'admin',

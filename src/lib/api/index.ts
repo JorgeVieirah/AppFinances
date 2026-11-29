@@ -21,6 +21,7 @@ export function mensagemErro(e: unknown): string {
   if (msg.includes('permission denied for table')) return 'O banco recusou o acesso. Confira se todas as migrations (0001 a 0004) foram rodadas no Supabase.';
   if (msg.includes('row-level security') || msg.includes('permissão')) return 'Você não tem permissão para fazer isso.';
   if (msg.includes('RESTRICT') || msg.includes('foreign key')) return 'Esse cartão tem lançamentos. Você pode arquivá-lo em vez de excluir.';
+  if (msg.includes('UNICO_ADMIN')) return `Você é o único administrador de: ${msg.split('UNICO_ADMIN:')[1]?.trim()}.`;
   if (msg.includes('Failed to fetch')) return 'Sem conexão com o servidor.';
   if (msg.includes('rate limit') || msg.includes('only request this after')) return 'Muitas tentativas seguidas. Espere um minuto e tente de novo.';
   if (msg.includes('Unacceptable audience') || msg.includes('provider is not enabled')) return 'O login com Google ainda não está ligado no Supabase.';
