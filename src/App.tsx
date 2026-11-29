@@ -1,0 +1,52 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useApp } from './lib/AppContext';
+import { modoDemo, supabaseConfigurado } from './lib/api';
+import Layout from './components/Layout';
+import { Carregando } from './components/ui';
+import { Login, Onboarding } from './pages/Entrada';
+import Painel from './pages/Painel';
+import Cartoes from './pages/Cartoes';
+import FormCartao from './pages/FormCartao';
+import Contas from './pages/Contas';
+import FormConta from './pages/FormConta';
+import Gastos from './pages/Gastos';
+import Familia from './pages/Familia';
+
+export default function App() {
+  const { carregando, sessao, familia } = useApp();
+
+  if (!modoDemo && !supabaseConfigurado) {
+    return (
+      <main className="centro">
+        <div className="entrada cartao-branco">
+          <h1 style={{ fontSize: 26 }}>Configuração pendente</h1>
+          <p className="pequeno-t" style={{ marginTop: 8, lineHeight: 1.5 }}>
+            Crie o arquivo <code>.env.local</code> com <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code> (veja o README),
+            ou rode <code>npm run demo</code> para testar com dados de exemplo.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (carregando) return <main className="centro"><Carregando /></main>;
+  if (!sessao) return <Login />;
+  if (!familia) return <Onboarding />;
+
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Painel />} />
+        <Route path="contas" element={<Contas />} />
+        <Route path="contas/nova" element={<FormConta />} />
+        <Route path="contas/:id" element={<FormConta />} />
+        <Route path="cartoes" element={<Cartoes />} />
+        <Route path="cartoes/novo" element={<FormCartao />} />
+        <Route path="cartoes/:id" element={<FormCartao />} />
+        <Route path="gastos" element={<Gastos />} />
+        <Route path="familia" element={<Familia />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}

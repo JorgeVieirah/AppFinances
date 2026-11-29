@@ -1,29 +1,108 @@
-# AppFinances: controle de gastos pessoais
+# Home Finance Family
 
-Aplicação web em **Flask** para registrar e acompanhar gastos pessoais por categoria, com login de usuários. Desenvolvida como trabalho de conclusão da disciplina de **Desenvolvimento Rápido de Aplicações em Python** (ADS).
+App (PWA) para a família **centralizar as contas e os gastos da casa**: aluguel, energia, água, faturas de cartão, parcelas… Todos acompanham online o que já foi pago, o que vence e o que está atrasado.
+
+> Evolução do **AppFinances** (v1 em Flask + SQLite, trabalho da disciplina de Desenvolvimento Rápido de Aplicações em Python), que continua no histórico do Git.
 
 ## Funcionalidades
 
-- Cadastro e login de usuários, com senhas armazenadas como **hash** (Werkzeug)
-- Registro de gastos com categoria, valor, data e descrição
-- Dashboard com os gastos do usuário
+- **Painel do mês**
+  - Gasto previsto, % já pago e carrossel das contas, com observação, origem, forma de pagamento e de quem é.
+  - Botão **Marcar como paga** e ajuste do valor real do mês.
+  - Indicadores de pago, a pagar, atrasado e gasto do mês.
+- **Gráfico "Para onde foi o dinheiro"**
+  - Visões por mês, semana ou dia.
+  - Filtro **Todas / Pagas / A pagar**, com contas e gastos separados.
+  - Ao tocar numa barra: detalhe por categoria e comparação com o período anterior.
+- **Contas**
+  - Tipos: **fixas** (repetem todo mês), **parceladas** (param sozinhas na última parcela) e **avulsas**.
+  - Filtros por tipo e por dono ("da família" ou de uma pessoa). É possível pausar uma conta fixa.
+- **Cartões de crédito**
+  - Cadastro com dono (nome livre), banco, 4 últimos dígitos e dias de fechamento e vencimento.
+  - Cada compra cai na **fatura certa** e é paga de uma vez, na fatura.
+  - Parcelamentos em andamento e projeção das próximas faturas.
+- **Gastos do dia a dia**
+  - Registro rápido, com "para quem foi" opcional.
+  - Filtros por pessoa e categoria, lista agrupada por dia.
+- **Família**
+  - Convite por código.
+  - Papéis: *Administrador*, *Membro* e *Só visualiza*.
+  - "Quem pagou o quê" no mês. Dá para participar de mais de uma família.
+- **Instala no celular** como app (PWA) e tem ícones próprios.
 
-## Como executar
+## Stack (custo zero)
+
+| Parte | Tecnologia |
+|---|---|
+| Frontend | React 19 + TypeScript + Vite + vite-plugin-pwa · fonte Abhaya Libre (self-hosted) |
+| Banco, login e API | [Supabase](https://supabase.com) (Postgres + Auth + Row Level Security), plano Free |
+| Hospedagem | Vercel, Netlify ou Cloudflare Pages, plano Free |
+
+**Segurança no banco:** toda tabela tem RLS. Ninguém vê ou altera dados de uma família da qual não faz parte, mesmo chamando a API direto. Quem pagou e quando é gravado pelo próprio banco. Dos cartões, só os 4 últimos dígitos são salvos.
+
+## Testar agora, sem configurar nada
 
 ```bash
-pip install -r requirements.txt
-python app.py
-# acesse http://127.0.0.1:5000
+npm install
+npm run demo        # http://localhost:5173 com dados de exemplo
 ```
 
-O banco SQLite (`gastos.db`) é criado automaticamente na primeira execução.
+O **modo demo** roda tudo no próprio navegador, com uma família de exemplo calculada a partir da data de hoje. Na tela Família há o botão *Restaurar dados de exemplo*.
+
+## Rodar com o Supabase (de verdade)
+
+1. Crie um projeto em supabase.com.
+2. Em **SQL Editor**, rode **na ordem**:
+   - `supabase/migrations/0001_familia.sql`
+   - `supabase/migrations/0002_cartoes_parcelas.sql`
+3. Em **Project Settings → API**, copie a Project URL e a anon key:
+   ```bash
+   cp .env.example .env.local   # e cole os valores
+   npm run dev
+   ```
+4. *(Opcional, para testes)* Em **Authentication → Providers → Email**, desligue "Confirm email".
+
+> A *anon key* é pública por design. Quem protege os dados é o RLS. **Nunca** coloque a `service_role` key no app.
+
+## Publicar (grátis)
+
+- **Vercel:** importe o repositório e adicione `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` nas variáveis de ambiente. O `vercel.json` já cuida das rotas.
+- **Netlify:** build `npm run build`, pasta `dist`. O `public/_redirects` já cuida das rotas.
+
+Depois, no Supabase, em **Authentication → URL Configuration**, coloque a URL do site em *Site URL*.
+
+## Scripts
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | Desenvolvimento com Supabase (usa o demo se `.env.local` não existir) |
+| `npm run demo` | Desenvolvimento no modo demo |
+| `npm run build` | Build de produção (PWA) em `dist/` |
+| `npm run build:demo` | Build do demo em página única em `dist-demo/` |
+| `npm run typecheck` | Checagem de tipos |
+| `npm run test:sql` | 74 testes das regras e permissões do banco, num Postgres em memória |
+
+## Estrutura
+
+```
+supabase/migrations/   0001 família, contas e gastos · 0002 cartões, faturas, parcelas, dono
+src/lib/api/           tipos.ts (contrato) · supabase.ts (app real) · demo.ts (modo demo)
+src/lib/regras.ts      regras de fatura e parcela (iguais às do banco)
+src/lib/AppContext.tsx sessão, família, membros, avisos e janelas
+src/components/        Icone (ícones próprios), Carrossel, Grafico, peças de UI, Layout
+src/pages/             Painel, Contas, FormConta, Cartoes, FormCartao, Gastos, Familia, Entrada
+```
+
+### Como as faturas funcionam
+- Compra feita **até o dia de fechamento** → entra na fatura que fecha naquele mês. Depois do fechamento → vai para a próxima.
+- Se o vencimento é antes do fechamento (ex.: fecha 25, vence 5), a fatura vence no mês seguinte ao fechamento.
+- Contas fixas e parceladas no cartão viram itens da fatura todo mês. Gastos no cartão entram na fatura e são contados **uma vez só** (na data da compra) no gráfico.
+- Pagar a fatura (`pagar_fatura`) marca a fatura e os itens dela como pagos.
 
 ## Próximos passos
-
-- [ ] Ler a `secret_key` de uma variável de ambiente em vez de deixá-la no código
-- [ ] Gráficos de gastos por categoria e por mês
-- [ ] Exportação para CSV
-
-## Stack
-
-Python · Flask · SQLite · HTML/CSS (Jinja2)
+- [ ] Anexar boleto e comprovante (Supabase Storage)
+- [ ] Rateio de contas entre membros (quem deve a quem)
+- [ ] Lembretes de vencimento por bot do Telegram
+- [ ] Ler código de barras do boleto / Pix copia e cola
+- [ ] Metas da família e orçamento por categoria
+- [ ] Importar extrato bancário (OFX/CSV)
